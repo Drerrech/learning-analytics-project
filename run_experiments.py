@@ -13,7 +13,7 @@ Options:
 Results are written to results/<name>/:
     folds.csv        every (trial, fold, model) score
     summary.md/.csv  mean ± std of precision, recall, F1 and ROC-AUC per model
-    temporal.csv     train on 2013 presentations, test on 2014
+    train2013_summary.csv  train on 2013 presentations, test on 2014
     importance.csv   Random Forest and XGBoost feature importances
 """
 
@@ -23,7 +23,7 @@ from pathlib import Path
 
 from oulad.data import load_tables
 from oulad.evaluate import (class_balance, feature_importance, format_summary,
-                            repeated_cv, summarize, temporal_split)
+                            repeated_cv, summarize, train2013_scores)
 from oulad.features import CUTOFF_DAY, build_features
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
@@ -65,11 +65,11 @@ def main() -> None:
     (out_dir / "summary.md").write_text(header + table + "\n")
     print("\n" + table)
 
-    temporal = temporal_split(X, y, meta, seed=args.seed)
-    temporal.to_csv(out_dir / "temporal.csv")
-    print(f"\nTemporal split (train 2013: {temporal.attrs['n_train']}, "
-          f"test 2014: {temporal.attrs['n_test']}):")
-    print(temporal.round(3).to_string())
+    by_year = train2013_scores(X, y, meta, seed=args.seed)
+    by_year.to_csv(out_dir / "train2013_summary.csv")
+    print(f"\nTrain on 2013 ({by_year.attrs['n_train']} students), "
+          f"test on 2014 ({by_year.attrs['n_test']}):")
+    print(by_year.round(3).to_string())
 
     importance = feature_importance(X, y, seed=args.seed)
     importance.to_csv(out_dir / "importance.csv")

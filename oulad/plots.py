@@ -95,7 +95,9 @@ def roc_curves(oof: pd.DataFrame, path) -> None:
     _save(fig, path)
 
 
-def confusion_matrices(oof: pd.DataFrame, path) -> None:
+def confusion_matrices(oof: pd.DataFrame, path,
+                       title: str = "Confusion matrices (out-of-fold, one 10-fold pass)"
+                       ) -> None:
     """One 2x2 confusion matrix per model, counts and row percentages."""
     models = [m for m in MODEL_NAMES if f"{m}|pred" in oof]
     fig, axes = plt.subplots(1, len(models), figsize=(3.1 * len(models), 3.2))
@@ -117,7 +119,7 @@ def confusion_matrices(oof: pd.DataFrame, path) -> None:
         for spine in ax.spines.values():
             spine.set_visible(False)
     np.atleast_1d(axes)[0].set_ylabel("Actual")
-    fig.suptitle("Confusion matrices (out-of-fold, one 10-fold pass); % of each actual class",
+    fig.suptitle(f"{title}; % of each actual class",
                  x=0.01, ha="left", color=INK_2, fontsize=10, y=1.04)
     _save(fig, path)
 
