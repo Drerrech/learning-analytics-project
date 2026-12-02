@@ -1,4 +1,4 @@
-"""Repeated stratified k-fold evaluation and a temporal train/test split."""
+"""Repeated stratified k-fold evaluation, and a train-2013 / test-2014 split."""
 
 import time
 from pathlib import Path
@@ -102,22 +102,54 @@ def format_summary(summary: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
-def temporal_split(X: pd.DataFrame, y: pd.Series, meta: pd.DataFrame,
-                   models=MODEL_NAMES, seed: int = 0) -> pd.DataFrame:
-    """Train on the 2013 presentations, test on the 2014 ones.
+def train2013_predictions(X: pd.DataFrame, y: pd.Series, meta: pd.DataFrame,
+                          models=MODEL_NAMES, seed: int = 0) -> pd.DataFrame:
+    """Train on the 2013 presentations and predict every 2014 student.
 
-    This mimics real use: a model built from last year's students is used
-    to flag this year's.
+    This mimics real use: a model built from last year's students is used to
+    flag this year's. The models are the same as `train_final.py --train-year
+    2013` saves (same rows, same seed). Returns y plus a risk score and a 0/1
+    prediction per model, in the same layout as out_of_fold_scores.
     """
     train = meta["code_presentation"].str.startswith("2013").to_numpy()
     test = ~train
+    # Select rows first, then convert, exactly as train_final.py does. The values
+    # are the same either way, but the array layout differs, and SMOTE's
+    # nearest-neighbour search can then break distance ties differently.
+    X_train, y_train = X[train].to_numpy(), y[train].to_numpy()
+    X_test = X[test].to_numpy()
+    out = pd.DataFrame({"y": y[test].to_numpy()})
+    for name in models:
+        pipe = make_pipeline(name, seed=seed).fit(X_train, y_train)
+        out[f"{name}|pred"] = pipe.predict(X_test)
+        if hasattr(pipe[-1], "predict_proba"):
+            out[f"{name}|score"] = pipe.predict_proba(X_test)[:, 1]
+        else:
+            out[f"{name}|score"] = pipe.decision_function(X_test)
+    out.attrs["n_train"], out.attrs["n_test"] = int(train.sum()), int(test.sum())
+    return out
+
+
+def scores_from_predictions(preds: pd.DataFrame) -> pd.DataFrame:
+    """The four metrics per model from a predictions table (y, model|pred, model|score)."""
+    models = [m for m in MODEL_NAMES if f"{m}|pred" in preds]
     rows = []
     for name in models:
-        pipe = make_pipeline(name, seed=seed)
-        pipe.fit(X.to_numpy()[train], y.to_numpy()[train])
-        rows.append({"model": name, **score_model(pipe, X.to_numpy()[test], y.to_numpy()[test])})
-    out = pd.DataFrame(rows).set_index("model")
-    out.attrs["n_train"], out.attrs["n_test"] = int(train.sum()), int(test.sum())
+        pred, score = preds[f"{name}|pred"], preds[f"{name}|score"]
+        rows.append({"model": name,
+                     "precision": precision_score(preds["y"], pred, zero_division=0),
+                     "recall": recall_score(preds["y"], pred),
+                     "f1": f1_score(preds["y"], pred),
+                     "roc_auc": roc_auc_score(preds["y"], score)})
+    return pd.DataFrame(rows).set_index("model")
+
+
+def train2013_scores(X: pd.DataFrame, y: pd.Series, meta: pd.DataFrame,
+                     models=MODEL_NAMES, seed: int = 0) -> pd.DataFrame:
+    """Precision, recall, F1 and ROC-AUC of the 2013-trained models on 2014."""
+    preds = train2013_predictions(X, y, meta, models, seed)
+    out = scores_from_predictions(preds)
+    out.attrs.update(preds.attrs)
     return out
 
 

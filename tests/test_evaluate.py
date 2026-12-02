@@ -5,7 +5,9 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from oulad.evaluate import METRICS, format_summary, repeated_cv, summarize, temporal_split
+from oulad.evaluate import (METRICS, format_summary, repeated_cv, score_model,
+                            scores_from_predictions, summarize, train2013_predictions,
+                            train2013_scores)
 from oulad.models import MODEL_NAMES, make_pipeline
 
 
@@ -70,11 +72,25 @@ class ProtocolTests(unittest.TestCase):
         self.assertAlmostEqual(summary.loc["Naive Bayes", ("f1", "mean")], results["f1"].mean())
         self.assertIn("| Naive Bayes |", format_summary(summary))
 
-    def test_temporal_split_by_year(self):
+    def test_train2013_split_by_year(self):
         X, y = imbalanced_data()
         meta = pd.DataFrame({"code_presentation": ["2013J"] * 250 + ["2014B"] * 150})
-        out = temporal_split(X, y, meta, models=["Naive Bayes"])
+        out = train2013_scores(X, y, meta, models=["Naive Bayes"])
         self.assertEqual((out.attrs["n_train"], out.attrs["n_test"]), (250, 150))
+
+    def test_train2013_scores_match_fitted_model(self):
+        X, y = imbalanced_data()
+        meta = pd.DataFrame({"code_presentation": ["2013J"] * 250 + ["2014B"] * 150})
+        models = ["Logistic Regression", "SVM (linear)"]
+        preds = train2013_predictions(X, y, meta, models=models)
+        self.assertEqual(len(preds), 150)
+        self.assertTrue((preds["y"].to_numpy() == y.to_numpy()[250:]).all())
+        scores = scores_from_predictions(preds)
+        for name in models:
+            pipe = make_pipeline(name, seed=0).fit(X.to_numpy()[:250], y.to_numpy()[:250])
+            direct = score_model(pipe, X.to_numpy()[250:], y.to_numpy()[250:])
+            for m in METRICS:
+                self.assertAlmostEqual(scores.loc[name, m], direct[m])
 
 
 if __name__ == "__main__":
