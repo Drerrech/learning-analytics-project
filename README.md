@@ -37,7 +37,7 @@ If the download fails, get the zip from the Kaggle page above and run
 | Plots from the full run | `.venv/bin/python make_plots.py` | ~30 s |
 | Unit tests | `.venv/bin/python -m unittest discover tests` | ~3 s |
 | Train final models | `.venv/bin/python train_final.py` (add `--train-year 2013` for demo models) | ~5 s |
-| Flag at-risk students | `.venv/bin/python predict.py --models-dir models/train2013 --course DDD --presentation 2014J` | ~5 s |
+| Flag at-risk students | `.venv/bin/python predict.py --models-dir models/train2013 --course DDD --presentation 2014J` (add `--spread` to list students across the whole risk range) | ~5 s |
 
 Results go to `results/<run>/`. The full run's results and figures are committed in
 `results/main/`.
@@ -96,7 +96,7 @@ Reproduce: `run_experiments.py --core-only --name core_only`, `--cutoff 60 --nam
 
 ## Testing
 
-24 unit tests, all passing. They check, on small hand-made data:
+26 unit tests, all passing. They check, on small hand-made data:
 
 - no clicks or submissions from day 90 onward leak into the features, and students who
   withdrew before day 90 are dropped
