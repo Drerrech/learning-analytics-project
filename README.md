@@ -56,7 +56,8 @@ Trained on the 2013 courses and tested on all 14,506 students from 2014 (the sam
 as `models/train2013/`): ROC-AUC 0.80–0.85, F1 0.67–0.72
 (`results/main/train2013_summary.csv`).
 
-![Trained on 2013, tested on 2014](results/main/figures/train2013_confusion_matrices.png)
+![Trained on 2013, tested on 2014: metrics](results/main/figures/train2013_metrics.png)
+![Trained on 2013, tested on 2014: confusion matrices](results/main/figures/train2013_confusion_matrices.png)
 
 ![Metrics per model](results/main/figures/metrics.png)
 ![ROC curves](results/main/figures/roc_curves.png)

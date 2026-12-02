@@ -16,7 +16,7 @@ import pandas as pd
 
 from oulad import plots
 from oulad.data import load_tables
-from oulad.evaluate import out_of_fold_scores, train2013_predictions
+from oulad.evaluate import out_of_fold_scores, scores_from_predictions, train2013_predictions
 from oulad.features import CUTOFF_DAY, build_features
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
@@ -46,10 +46,11 @@ def main() -> None:
     plots.confusion_matrices(oof, fig_dir / "confusion_matrices.png")
 
     by_year = train2013_predictions(X, y, meta)
-    plots.confusion_matrices(
-        by_year, fig_dir / "train2013_confusion_matrices.png",
-        title=f"Trained on 2013 ({by_year.attrs['n_train']:,} students), "
-              f"tested on 2014 ({by_year.attrs['n_test']:,} students)")
+    split = (f"Trained on 2013 ({by_year.attrs['n_train']:,} students), "
+             f"tested on 2014 ({by_year.attrs['n_test']:,} students)")
+    plots.confusion_matrices(by_year, fig_dir / "train2013_confusion_matrices.png", title=split)
+    plots.metric_bars(scores_from_predictions(by_year), fig_dir / "train2013_metrics.png",
+                      title=f"{split}; one split, so no error bars")
 
     for f in sorted(fig_dir.glob("*.png")):
         print(f"saved {f.relative_to(RESULTS_DIR.parent)}")
