@@ -122,6 +122,29 @@ def confusion_matrices(oof: pd.DataFrame, path) -> None:
     _save(fig, path)
 
 
+def cutoff_tradeoff(by_cutoff: dict, path) -> None:
+    """ROC-AUC and F1 against the cut-off day, one line per model.
+
+    by_cutoff maps cut-off day -> DataFrame of mean metrics indexed by model.
+    """
+    days = sorted(by_cutoff)
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
+    for ax, metric in zip(axes, ["roc_auc", "f1"]):
+        for name in MODEL_NAMES:
+            values = [by_cutoff[d].loc[name, metric] for d in days]
+            ax.plot(days, values, color=MODEL_COLORS[name], linewidth=2, marker="o",
+                    markersize=6, label=name)
+        ax.set_xticks(days, [f"Day {d}" for d in days])
+        ax.set_xlim(days[0] - 8, days[-1] + 8)
+        ax.set_title(f"{METRIC_LABELS[metric]} by cut-off day", loc="left")
+        ax.grid(axis="x", visible=False)
+    axes[1].legend(loc="lower right", frameon=False)
+    fig.suptitle("Mean over 25 × 10-fold CV; later cut-off = more data but later warning",
+                 x=0.01, ha="left", color=INK_2, fontsize=10, y=1.02)
+    fig.tight_layout()
+    _save(fig, path)
+
+
 def feature_importance(importance: pd.DataFrame, path, top: int = 15) -> None:
     """Top features for Random Forest and XGBoost side by side."""
     fig, axes = plt.subplots(1, 2, figsize=(11, 5))
