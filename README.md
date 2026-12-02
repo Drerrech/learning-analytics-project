@@ -34,7 +34,7 @@ If the download fails, get the zip from the Kaggle page above and run
 |---|---|---|
 | Quick check that everything works (1 × 5-fold) | `.venv/bin/python run_experiments.py --quick` | ~15 s |
 | Full run (25 × 10-fold) | `.venv/bin/python run_experiments.py` | ~6 min |
-| Plots from the full run | `.venv/bin/python make_plots.py` | ~20 s |
+| Plots from the full run | `.venv/bin/python make_plots.py` | ~30 s |
 | Unit tests | `.venv/bin/python -m unittest discover tests` | ~3 s |
 | Train final models | `.venv/bin/python train_final.py` (add `--train-year 2013` for demo models) | ~5 s |
 | Flag at-risk students | `.venv/bin/python predict.py --models-dir models/train2013 --course DDD --presentation 2014J` | ~5 s |
@@ -52,8 +52,11 @@ Results go to `results/<run>/`. The full run's results and figures are committed
 | SVM (linear) | 0.741 ± 0.012 | 0.715 ± 0.012 | 0.728 ± 0.009 | 0.857 ± 0.007 |
 | Naive Bayes | 0.691 ± 0.013 | 0.674 ± 0.014 | 0.682 ± 0.011 | 0.807 ± 0.009 |
 
-Trained on the 2013 courses and tested on 2014: ROC-AUC 0.80–0.85
-(`results/main/temporal.csv`).
+Trained on the 2013 courses and tested on all 14,506 students from 2014 (the same models
+as `models/train2013/`): ROC-AUC 0.80–0.85, F1 0.67–0.72
+(`results/main/train2013_summary.csv`).
+
+![Trained on 2013, tested on 2014](results/main/figures/train2013_confusion_matrices.png)
 
 ![Metrics per model](results/main/figures/metrics.png)
 ![ROC curves](results/main/figures/roc_curves.png)
@@ -88,11 +91,11 @@ Reproduce: `run_experiments.py --core-only --name core_only`, `--cutoff 60 --nam
 | `run_experiments.py`, `make_plots.py`, `train_final.py`, `predict.py` | Command-line entry points (table above) |
 | `compare_runs.py` | Cut-off and demographics comparison across runs |
 | `tests/` | Unit tests |
-| `results/main/` | Full-run scores (`folds.csv`), summary, temporal split, importances, figures |
+| `results/main/` | Full-run scores (`folds.csv`), summary, 2013 → 2014 scores (`train2013_summary.csv`), importances, figures |
 
 ## Testing
 
-23 unit tests, all passing. They check, on small hand-made data:
+24 unit tests, all passing. They check, on small hand-made data:
 
 - no clicks or submissions from day 90 onward leak into the features, and students who
   withdrew before day 90 are dropped
