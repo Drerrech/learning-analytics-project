@@ -61,6 +61,18 @@ Trained on the 2013 courses and tested on 2014: ROC-AUC 0.80–0.85
 
 More figures in `results/main/figures/`: ROC-AUC spread across folds, confusion matrices.
 
+### Extra comparisons (`results/comparison.md`)
+
+- **Cut-off day:** ROC-AUC of the best model goes 0.83 (day 60) → 0.86 (day 90) → 0.89
+  (day 120). Waiting longer keeps helping, at about +0.03 per extra month.
+- **Demographics:** dropping the 7 demographic fields lowers ROC-AUC by only 0.004–0.005
+  (consistent across folds, but small); F1 barely changes.
+
+![Cut-off tradeoff](results/comparison_cutoffs.png)
+
+Reproduce: `run_experiments.py --core-only --name core_only`, `--cutoff 60 --name day60`,
+`--cutoff 120 --name day120`, then `compare_runs.py`.
+
 ## Files
 
 | File | Feature |
@@ -74,6 +86,7 @@ More figures in `results/main/figures/`: ROC-AUC spread across folds, confusion 
 | `oulad/plots.py` | Figures |
 | `build_features.py` | Builds the feature table on its own and prints a summary |
 | `run_experiments.py`, `make_plots.py`, `train_final.py`, `predict.py` | Command-line entry points (table above) |
+| `compare_runs.py` | Cut-off and demographics comparison across runs |
 | `tests/` | Unit tests |
 | `results/main/` | Full-run scores (`folds.csv`), summary, temporal split, importances, figures |
 

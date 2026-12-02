@@ -34,6 +34,11 @@ class PlotTests(unittest.TestCase):
         self.assertTrue(path.exists())
         self.assertGreater(path.stat().st_size, 1000)
 
+    def by_cutoff(self):
+        rows = {name: {"roc_auc": 0.8, "f1": 0.7} for name in plots.MODEL_NAMES}
+        base = pd.DataFrame(rows).T
+        return {60: base - 0.02, 90: base, 120: base + 0.02}
+
     def test_out_of_fold_scores_cover_every_row(self):
         self.assertEqual(len(self.oof), len(self.y))
         for m in MODELS:
@@ -46,6 +51,7 @@ class PlotTests(unittest.TestCase):
             "roc.png": lambda p: plots.roc_curves(self.oof, p),
             "cm.png": lambda p: plots.confusion_matrices(self.oof, p),
             "importance.png": lambda p: plots.feature_importance(self.importance, p, top=3),
+            "cutoffs.png": lambda p: plots.cutoff_tradeoff(self.by_cutoff(), p),
         }
         for name, draw in cases.items():
             with self.subTest(figure=name):
