@@ -51,6 +51,15 @@ def load_model(name: str, models_dir: Path = MODELS_DIR) -> dict:
     return joblib.load(path)
 
 
+def spread_rows(table: pd.DataFrame, n: int) -> pd.DataFrame:
+    """n rows at evenly spaced positions of a table sorted by risk: the highest,
+    the lowest and a mix in between, instead of only the top of the list."""
+    if n >= len(table):
+        return table
+    positions = np.unique(np.linspace(0, len(table) - 1, n).round().astype(int))
+    return table.iloc[positions]
+
+
 def risk_scores(bundle: dict, X: pd.DataFrame) -> np.ndarray:
     """At-risk probability (0-1) for each row.
 

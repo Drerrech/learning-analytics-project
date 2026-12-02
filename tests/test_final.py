@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from oulad.final import load_model, risk_scores, train_and_save
+from oulad.final import load_model, risk_scores, spread_rows, train_and_save
 from oulad.models import MODEL_NAMES
 from tests.test_evaluate import imbalanced_data
 
@@ -49,6 +49,17 @@ class FinalModelTests(unittest.TestCase):
     def test_missing_model_file(self):
         with self.assertRaises(FileNotFoundError):
             load_model("XGBoost", self.tmp.name)
+
+
+class SpreadTests(unittest.TestCase):
+    def test_spread_covers_highest_to_lowest(self):
+        table = pd.DataFrame({"risk": np.linspace(1, 0, 101)})
+        picked = spread_rows(table, 5)
+        self.assertEqual(list(picked["risk"].round(2)), [1.0, 0.75, 0.5, 0.25, 0.0])
+
+    def test_spread_returns_everything_when_asking_for_more(self):
+        table = pd.DataFrame({"risk": [0.9, 0.2]})
+        self.assertEqual(len(spread_rows(table, 10)), 2)
 
 
 if __name__ == "__main__":

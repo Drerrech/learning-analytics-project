@@ -2,6 +2,7 @@
 
 Usage:
     python predict.py --course DDD --presentation 2014J --top 10
+    python predict.py --course DDD --presentation 2014J --top 10 --spread
     python predict.py --student 28400 --model "Logistic Regression"
     python predict.py --models-dir models/train2013 --course DDD --presentation 2014J
 
@@ -19,7 +20,7 @@ import pandas as pd
 
 from oulad.data import load_tables
 from oulad.features import CUTOFF_DAY, build_features
-from oulad.final import MODELS_DIR, load_model, risk_scores
+from oulad.final import MODELS_DIR, load_model, risk_scores, spread_rows
 from oulad.models import MODEL_NAMES
 
 SHOWN = ["weighted_score", "n_submitted", "n_missed", "total_clicks", "days_since_last"]
@@ -32,6 +33,9 @@ def main() -> int:
     parser.add_argument("--course", help="course module, e.g. DDD")
     parser.add_argument("--presentation", help="presentation, e.g. 2014J")
     parser.add_argument("--top", type=int, default=10, help="how many students to list")
+    parser.add_argument("--spread", action="store_true",
+                        help="list students from the whole risk range (highest to lowest) "
+                             "instead of only the highest")
     parser.add_argument("--models-dir", type=Path, default=MODELS_DIR)
     args = parser.parse_args()
 
@@ -69,7 +73,12 @@ def main() -> int:
     print()
     columns = ["code_module", "code_presentation", "id_student", "risk", "flag",
                *SHOWN, "final_result"]
-    shown = table[columns].head(args.top if args.student is None else len(table))
+    if args.student is not None:
+        shown = table[columns]
+    elif args.spread:
+        shown = spread_rows(table[columns], args.top)
+    else:
+        shown = table[columns].head(args.top)
     print(shown.to_string(index=False, formatters={"risk": "{:.0%}".format}))
     print("\nfinal_result = the real outcome, not known on the cut-off day")
     return 0
