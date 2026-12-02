@@ -62,6 +62,29 @@ def repeated_cv(X: pd.DataFrame, y: pd.Series, n_trials: int = 25, n_folds: int 
     return pd.DataFrame(rows)
 
 
+def out_of_fold_scores(X: pd.DataFrame, y: pd.Series, n_folds: int = 10,
+                       models=MODEL_NAMES, seed: int = 0) -> pd.DataFrame:
+    """One shuffled k-fold pass; every student is scored by a model that never
+    trained on them. Returns a risk score and a 0/1 prediction per model, used
+    for ROC curves and confusion matrices."""
+    X_np, y_np = X.to_numpy(), y.to_numpy()
+    out = pd.DataFrame({"y": y_np})
+    splitter = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=seed)
+    for name in models:
+        score = np.zeros(len(y_np))
+        pred = np.zeros(len(y_np), dtype=int)
+        for train, test in splitter.split(X_np, y_np):
+            pipe = make_pipeline(name, seed=seed).fit(X_np[train], y_np[train])
+            pred[test] = pipe.predict(X_np[test])
+            if hasattr(pipe[-1], "predict_proba"):
+                score[test] = pipe.predict_proba(X_np[test])[:, 1]
+            else:
+                score[test] = pipe.decision_function(X_np[test])
+        out[f"{name}|score"] = score
+        out[f"{name}|pred"] = pred
+    return out
+
+
 def summarize(results: pd.DataFrame) -> pd.DataFrame:
     """Mean and standard deviation of each metric per model, over all folds."""
     agg = results.groupby("model", sort=False)[METRICS].agg(["mean", "std"])
