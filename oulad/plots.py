@@ -35,15 +35,25 @@ def _save(fig, path):
     plt.close(fig)
 
 
-def metric_bars(summary: pd.DataFrame, path) -> None:
-    """Small multiples: one panel per metric, mean with ±1 std error bars."""
+def metric_bars(summary: pd.DataFrame, path,
+                title: str = "Mean ± 1 std over 25 trials × 10 folds (250 test folds per model)"
+                ) -> None:
+    """Small multiples: one panel per metric, mean with ±1 std error bars.
+
+    `summary` has (metric, "mean") and (metric, "std") columns, as written by
+    run_experiments.py. A plain table with one column per metric (a single
+    train/test split) is drawn without error bars.
+    """
+    if not isinstance(summary.columns, pd.MultiIndex):
+        summary = pd.concat({"mean": summary[METRICS]}, axis=1).swaplevel(axis=1)
     models = list(summary.index)
     fig, axes = plt.subplots(1, 4, figsize=(13, 3.4), sharey=True)
     y = np.arange(len(models))[::-1]
     for ax, metric in zip(axes, METRICS):
         mean = summary[(metric, "mean")].to_numpy()
-        std = summary[(metric, "std")].to_numpy()
-        ax.barh(y, mean, height=0.6, color=BAR_COLOR, xerr=std,
+        has_std = (metric, "std") in summary.columns
+        std = summary[(metric, "std")].to_numpy() if has_std else np.zeros_like(mean)
+        ax.barh(y, mean, height=0.6, color=BAR_COLOR, xerr=std if has_std else None,
                 error_kw={"ecolor": INK, "elinewidth": 1, "capsize": 3})
         lo = max(0.0, np.floor((mean - std).min() * 10) / 10 - 0.1)
         for yi, m in zip(y, mean):
@@ -53,8 +63,7 @@ def metric_bars(summary: pd.DataFrame, path) -> None:
         ax.set_title(METRIC_LABELS[metric])
         ax.grid(axis="y", visible=False)
     axes[0].set_yticks(y, models)
-    fig.suptitle("Mean ± 1 std over 25 trials × 10 folds (250 test folds per model)",
-                 x=0.01, ha="left", color=INK_2, fontsize=10, y=1.02)
+    fig.suptitle(title, x=0.01, ha="left", color=INK_2, fontsize=10, y=1.02)
     _save(fig, path)
 
 

@@ -47,6 +47,8 @@ class PlotTests(unittest.TestCase):
     def test_all_figures(self):
         cases = {
             "metrics.png": lambda p: plots.metric_bars(summarize(self.folds), p),
+            "metrics_no_std.png": lambda p: plots.metric_bars(
+                summarize(self.folds).xs("mean", axis=1, level=1), p, title="one split"),
             "spread.png": lambda p: plots.fold_spread(self.folds, p),
             "roc.png": lambda p: plots.roc_curves(self.oof, p),
             "cm.png": lambda p: plots.confusion_matrices(self.oof, p),
