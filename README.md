@@ -67,7 +67,7 @@ whole risk range instead of only the highest risks:
 
     .venv/bin/python predict.py --models-dir models/train2013 --course DDD --presentation 2014J
 
-Results go to results/<run name>/. The full run's results and figures are committed in
+Results go to a folder under results/, named after the run. The full run's results and figures are committed in
 results/main/.
 
 
