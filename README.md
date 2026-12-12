@@ -28,6 +28,10 @@ python3 -m venv .venv
 If the download fails, get the zip from the Kaggle page above and run
 `.venv/bin/python download_data.py --zip <path to zip>`.
 
+On Windows, use `python -m venv .venv` and replace `.venv/bin/python` with
+`.venv\Scripts\python` in every command (and `.venv/bin/pip` with `.venv\Scripts\pip`).
+All commands are run from the repository folder.
+
 ## Running
 
 | What | Command | Time |
@@ -96,16 +100,25 @@ Reproduce: `run_experiments.py --core-only --name core_only`, `--cutoff 60 --nam
 
 ## Testing
 
-26 unit tests, all passing. They check, on small hand-made data:
+Two kinds of testing, each with its own pass criterion.
 
-- no clicks or submissions from day 90 onward leak into the features, and students who
-  withdrew before day 90 are dropped
-- labels and feature encodings are correct
-- SMOTE balances only the training data and never adds rows when predicting
-- the CV protocol (row counts, different shuffles per trial, same folds for every model)
-- saved models load and give valid risk scores; every figure is written
+**1. Unit tests (code correctness).** Criterion: all tests pass
+(`.venv/bin/python -m unittest discover tests`). Currently 26 of 26 pass. The test data is
+small and hand-made inside the test files, so the tests don't need the dataset.
 
-The model results themselves are the 250-fold metrics above.
+| File | What it checks |
+|---|---|
+| `tests/test_features.py` (9) | Clicks and submissions from day 90 onward are ignored; a late submission counts as missed; students who withdrew before day 90 are dropped; labels; assessment scores; demographic encoding; no missing values; students with no clicks |
+| `tests/test_evaluate.py` (9) | SMOTE balances only the training data and adds no rows when predicting; every model fits and reaches ROC-AUC > 0.75 on easy synthetic data; CV row counts and metric ranges; each trial uses a different shuffle; the 2013 → 2014 split |
+| `tests/test_final.py` (6) | Saved models load with their settings; risk scores lie in 0–1 for every model and are higher for at-risk students; column order doesn't change the scores; a missing model file gives a clear error; `--spread` row selection |
+| `tests/test_plots.py` (2) | Out-of-fold scores cover every student; every figure is written |
+
+**2. Model tests (how well it predicts).** Data: the full OULAD dataset (link above),
+25,558 students at the day-90 cut-off. Criteria: precision, recall, F1 and ROC-AUC, as mean ±
+std over 25 × 10 cross-validation test folds (results table above, `results/main/folds.csv`
+has every fold), plus one honest out-of-time test: train on 2013, test on 2014
+(`results/main/train2013_summary.csv`). A model is useful if it clearly beats chance
+(ROC-AUC 0.5); all five reach 0.80–0.86 in both tests.
 
 ## Status and known issues
 
